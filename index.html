@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mongolian Verb Sentence Fill</title>
+  <style>
+    :root {
+      --bg: #0b0f14;
+      --card: #121826;
+      --muted: #9aa4b2;
+      --text: #e6edf3;
+      --border: rgba(255,255,255,.12);
+      --good: #2ecc71;
+      --bad: #ff5c5c;
+      --accent: #6ea8ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 800px at 20% 0%, rgba(110,168,255,.12), transparent 55%),
+                  radial-gradient(900px 700px at 100% 30%, rgba(46,204,113,.10), transparent 55%),
+                  var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 14px 16px;
+    }
+    .wrap { width: min(880px, 100%); }
+    header {
+      display:flex; gap:12px; align-items:baseline; justify-content:space-between;
+      margin-bottom: 14px;
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      letter-spacing: .2px;
+      font-weight: 700;
+    }
+    .sub { color: var(--muted); font-size: 13px; margin-top: 6px; }
+    .progress {
+      height: 10px;
+      background: rgba(255,255,255,.08);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 14px 0 10px;
+    }
+    .bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(110,168,255,.95), rgba(46,204,113,.95));
+      transition: width .25s ease;
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.02));
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 40px rgba(0,0,0,.25);
+    }
+    .meta {
+      display:flex; gap:10px; flex-wrap:wrap;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 10px;
+    }
+    .pill {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: rgba(0,0,0,.14);
+    }
+    .q { font-size: 18px; line-height: 1.35; margin: 10px 0 4px; }
+    .q small { display:block; margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .sentence { font-size: 22px; font-weight: 800; letter-spacing: .2px; margin: 10px 0 2px; }
+    .sentence .blank {
+      border-bottom: 2px dashed rgba(230,237,243,.55);
+      padding: 0 6px;
+      margin: 0 4px;
+      color: rgba(230,237,243,.72);
+    }
+    .options { display:grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+    @media (min-width: 700px) { .options { grid-template-columns: 1fr 1fr; } }
+    .opt {
+      text-align:left;
+      padding: 12px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: rgba(0,0,0,.16);
+      color: var(--text);
+      cursor: pointer;
+      transition: transform .05s ease, background .15s ease, border-color .15s ease;
+      user-select: none;
+    }
+    .opt:hover { background: rgba(110,168,255,.10); border-color: rgba(110,168,255,.35); }
+    .opt:active { transform: scale(.99); }
+    .opt[disabled] { cursor: not-allowed; opacity: .85; }
+    .opt.selected { outline: 2px solid rgba(110,168,255,.55); background: rgba(110,168,255,.12); }
+    .opt.correct { outline: 2px solid rgba(46,204,113,.55); background: rgba(46,204,113,.10); }
+    .opt.wrong { outline: 2px solid rgba(255,92,92,.55); background: rgba(255,92,92,.10); }
+
+    .row { display:flex; align-items:center; justify-content:space-between; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+    .msg { min-height: 22px; font-size: 13px; color: var(--muted); }
+    .msg strong { color: var(--text); }
+    .btns { display:flex; gap: 10px; align-items:center; }
+    button.action {
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button.action:hover { border-color: rgba(110,168,255,.35); background: rgba(110,168,255,.10); }
+    button.action:disabled { opacity: .55; cursor: not-allowed; }
+
+    footer { margin-top: 14px; color: rgba(154,164,178,.85); font-size: 12px; text-align: center; }
+    .results { text-align:center; padding: 20px 10px 8px; }
+    .big { font-size: 38px; font-weight: 900; margin: 6px 0 2px; }
+    .hint { color: var(--muted); font-size: 13px; margin-top: 10px; }
+    .kbd {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-size: 12px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: rgba(0,0,0,.18);
+      color: rgba(230,237,243,.92);
+    }
+  
+    /* Accessibility / larger UI */
+    body { font-size: 20px; }
+    .wrap { max-width: 1100px !important; }
+    .title { font-size: 34px !important; }
+    .subtitle { font-size: 18px !important; }
+    .sentence { font-size: 34px !important; }
+    .q { font-size: 22px !important; }
+    .pill { font-size: 16px !important; padding: 10px 12px !important; }
+    .opt { font-size: 22px !important; padding: 18px 16px !important; }
+    .opt .opt-main { font-weight: 800; font-size: 24px; line-height: 1.15; }
+    .opt .opt-sub { margin-top: 6px; font-size: 16px; opacity: .85; }
+    .action { font-size: 20px !important; padding: 14px 18px !important; }
+
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Mongolian Verb Sentence Fill</h1>
+        <div class="sub">Pick the correct verb phrase to complete the Mongolian sentence. You have <span class="kbd">3</span> tries per question.</div>
+      </div>
+      <div class="pill" id="scorePill">Score: 0 / 20</div>
+    </header>
+
+    <div class="progress" aria-label="Progress">
+      <div class="bar" id="bar"></div>
+    </div>
+
+    <div class="card" id="card"></div>
+
+    <footer>Copyright Damian Carroll 2026</footer>
+  </div>
+
+<script>
+const DATA = [{"dict": "явах", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I went.", "answer": "явсан", "answer_phonetic": "yavsan"}, {"dict": "явах", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am going.", "answer": "явж байна", "answer_phonetic": "yavj baina"}, {"dict": "явах", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will go.", "answer": "явна", "answer_phonetic": "yavna"}, {"dict": "явах", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not go.", "answer": "явсангүй", "answer_phonetic": "yavsanguei"}, {"dict": "явах", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not going.", "answer": "явахгүй байна", "answer_phonetic": "yavakhguei baina"}, {"dict": "явах", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not go.", "answer": "явнагүй", "answer_phonetic": "yavnaguei"}, {"dict": "ирэх", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I came.", "answer": "ирсэн", "answer_phonetic": "irsen"}, {"dict": "ирэх", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am coming.", "answer": "ирж байна", "answer_phonetic": "irj baina"}, {"dict": "ирэх", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will come.", "answer": "ирнэ", "answer_phonetic": "irne"}, {"dict": "ирэх", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not come.", "answer": "ирсэнгүй", "answer_phonetic": "irsenguei"}, {"dict": "ирэх", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not coming.", "answer": "ирэхгүй байна", "answer_phonetic": "irekhguei baina"}, {"dict": "ирэх", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not come.", "answer": "ирнэгүй", "answer_phonetic": "irneguei"}, {"dict": "хийх", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did.", "answer": "хийсэн", "answer_phonetic": "khiisen"}, {"dict": "хийх", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am doing.", "answer": "хийж байна", "answer_phonetic": "khiij baina"}, {"dict": "хийх", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will do.", "answer": "хийнэ", "answer_phonetic": "khiine"}, {"dict": "хийх", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not do.", "answer": "хийсэнгүй", "answer_phonetic": "khiisenguei"}, {"dict": "хийх", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not doing.", "answer": "хийхгүй байна", "answer_phonetic": "khiikhguei baina"}, {"dict": "хийх", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not do.", "answer": "хийнэгүй", "answer_phonetic": "khiineguei"}, {"dict": "авах", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I took.", "answer": "авсан", "answer_phonetic": "avsan"}, {"dict": "авах", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am taking.", "answer": "авж байна", "answer_phonetic": "avj baina"}, {"dict": "авах", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will take.", "answer": "авна", "answer_phonetic": "avna"}, {"dict": "авах", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not take.", "answer": "авсангүй", "answer_phonetic": "avsanguei"}, {"dict": "авах", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not taking.", "answer": "авахгүй байна", "answer_phonetic": "avakhguei baina"}, {"dict": "авах", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not take.", "answer": "авнагүй", "answer_phonetic": "avnaguei"}, {"dict": "өгөх", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I gave.", "answer": "өгсөн", "answer_phonetic": "oegsoen"}, {"dict": "өгөх", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am giving.", "answer": "өгч байна", "answer_phonetic": "oegch baina"}, {"dict": "өгөх", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will give.", "answer": "өгнө", "answer_phonetic": "oegnoe"}, {"dict": "өгөх", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not give.", "answer": "өгсөнгүй", "answer_phonetic": "oegsoenguei"}, {"dict": "өгөх", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not giving.", "answer": "өгөхгүй байна", "answer_phonetic": "oegoekhguei baina"}, {"dict": "өгөх", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not give.", "answer": "өгнөгүй", "answer_phonetic": "oegnoeguei"}, {"dict": "идэх", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I ate.", "answer": "идсэн", "answer_phonetic": "idsen"}, {"dict": "идэх", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am eating.", "answer": "идэж байна", "answer_phonetic": "idej baina"}, {"dict": "идэх", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will eat.", "answer": "иднэ", "answer_phonetic": "idne"}, {"dict": "идэх", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not eat.", "answer": "идсэнгүй", "answer_phonetic": "idsenguei"}, {"dict": "идэх", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not eating.", "answer": "идэхгүй байна", "answer_phonetic": "idekhguei baina"}, {"dict": "идэх", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not eat.", "answer": "иднэгүй", "answer_phonetic": "idneguei"}, {"dict": "уух", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I drank.", "answer": "уусан", "answer_phonetic": "uusan"}, {"dict": "уух", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am drinking.", "answer": "ууж байна", "answer_phonetic": "uuj baina"}, {"dict": "уух", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will drink.", "answer": "ууна", "answer_phonetic": "uuna"}, {"dict": "уух", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not drink.", "answer": "уусангүй", "answer_phonetic": "uusanguei"}, {"dict": "уух", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not drinking.", "answer": "уухгүй байна", "answer_phonetic": "uukhguei baina"}, {"dict": "уух", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not drink.", "answer": "уунагүй", "answer_phonetic": "uunaguei"}, {"dict": "харах", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I saw.", "answer": "харсан", "answer_phonetic": "kharsan"}, {"dict": "харах", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am seeing.", "answer": "харж байна", "answer_phonetic": "kharj baina"}, {"dict": "харах", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will see.", "answer": "харна", "answer_phonetic": "kharna"}, {"dict": "харах", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not see.", "answer": "харсангүй", "answer_phonetic": "kharsanguei"}, {"dict": "харах", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not seeing.", "answer": "харахгүй байна", "answer_phonetic": "kharakhguei baina"}, {"dict": "харах", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not see.", "answer": "харнагүй", "answer_phonetic": "kharnaguei"}, {"dict": "сонсох", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I listened.", "answer": "сонссон", "answer_phonetic": "sonsson"}, {"dict": "сонсох", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am listening.", "answer": "сонсож байна", "answer_phonetic": "sonsoj baina"}, {"dict": "сонсох", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will listen.", "answer": "сонсоно", "answer_phonetic": "sonsono"}, {"dict": "сонсох", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not listen.", "answer": "сонссонгүй", "answer_phonetic": "sonssonguei"}, {"dict": "сонсох", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not listening.", "answer": "сонсохгүй байна", "answer_phonetic": "sonsokhguei baina"}, {"dict": "сонсох", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not listen.", "answer": "сонсоногүй", "answer_phonetic": "sonsonoguei"}, {"dict": "мэдэх", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I knew.", "answer": "мэдсэн", "answer_phonetic": "medsen"}, {"dict": "мэдэх", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am knowing.", "answer": "мэдэж байна", "answer_phonetic": "medej baina"}, {"dict": "мэдэх", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will know.", "answer": "мэднэ", "answer_phonetic": "medne"}, {"dict": "мэдэх", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not know.", "answer": "мэдсэнгүй", "answer_phonetic": "medsenguei"}, {"dict": "мэдэх", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not knowing.", "answer": "мэдэхгүй байна", "answer_phonetic": "medekhguei baina"}, {"dict": "мэдэх", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not know.", "answer": "мэднэгүй", "answer_phonetic": "medneguei"}, {"dict": "чадах", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I was able to.", "answer": "чадсан", "answer_phonetic": "chadsan"}, {"dict": "чадах", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am able to.", "answer": "чадаж байна", "answer_phonetic": "chadaj baina"}, {"dict": "чадах", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will be able to.", "answer": "чадна", "answer_phonetic": "chadna"}, {"dict": "чадах", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I was not able to.", "answer": "чадсангүй", "answer_phonetic": "chadsanguei"}, {"dict": "чадах", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not able to.", "answer": "чадахгүй байна", "answer_phonetic": "chadakhguei baina"}, {"dict": "чадах", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not be able to.", "answer": "чаднагүй", "answer_phonetic": "chadnaguei"}, {"dict": "болох", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I became.", "answer": "болсон", "answer_phonetic": "bolson"}, {"dict": "болох", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am becoming.", "answer": "болж байна", "answer_phonetic": "bolj baina"}, {"dict": "болох", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will become.", "answer": "болно", "answer_phonetic": "bolno"}, {"dict": "болох", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not become.", "answer": "болсонгүй", "answer_phonetic": "bolsonguei"}, {"dict": "болох", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not becoming.", "answer": "болохгүй байна", "answer_phonetic": "bolokhguei baina"}, {"dict": "болох", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not become.", "answer": "болногүй", "answer_phonetic": "bolnoguei"}, {"dict": "дуусгах", "tense": "Past", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I finished.", "answer": "дуусгасан", "answer_phonetic": "duusgasan"}, {"dict": "дуусгах", "tense": "Present", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am finishing.", "answer": "дуусгаж байна", "answer_phonetic": "duusgaj baina"}, {"dict": "дуусгах", "tense": "Future", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will finish.", "answer": "дуусгана", "answer_phonetic": "duusgana"}, {"dict": "дуусгах", "tense": "Past (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I did not finish.", "answer": "дуусгасангүй", "answer_phonetic": "duusgasanguei"}, {"dict": "дуусгах", "tense": "Present (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I am not finishing.", "answer": "дуусгахгүй байна", "answer_phonetic": "duusgakhguei baina"}, {"dict": "дуусгах", "tense": "Future (Negative)", "sentence": "Би [[BLANK]].", "phonetic": "Bi [[BLANK]].", "english": "I will not finish.", "answer": "дуусганагүй", "answer_phonetic": "duusganaguei"}];
+
+const PHONETIC_BY_ANSWER = new Map();
+for (const r of DATA) {
+  if (r && r.answer) PHONETIC_BY_ANSWER.set(r.answer, r.answer_phonetic || "");
+}
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function pickDistinct(pool, n, excludeSet) {
+  const out = [];
+  const candidates = pool.filter(x => !excludeSet.has(x));
+  shuffle(candidates);
+  for (const v of candidates) {
+    if (!out.includes(v)) out.push(v);
+    if (out.length >= n) break;
+  }
+  return out;
+}
+
+function sentenceWithBlank(row) {
+  const raw = (row && row.sentence) ? String(row.sentence) : '[[BLANK]]';
+  const safe = escapeHtml(raw);
+  return safe.replace('[[BLANK]]', '<span class="blank">______</span>');
+}
+
+function buildQuestionSet() {
+  const copy = DATA.slice();
+  shuffle(copy);
+  return copy.slice(0, Math.min(20, copy.length));
+}
+
+let questions = buildQuestionSet();
+let idx = 0;
+let score = 0;
+let attemptsLeft = 3;
+let selected = null;
+let locked = false;
+
+function updateTop() {
+  const total = questions.length;
+  document.getElementById('scorePill').textContent = `Score: ${score} / ${total}`;
+  const pct = total ? Math.round((idx / total) * 100) : 0;
+  document.getElementById('bar').style.width = `${pct}%`;
+}
+
+function render() {
+  updateTop();
+  const card = document.getElementById('card');
+  const total = questions.length;
+
+  if (idx >= total) {
+    const pct = total ? Math.round((score / total) * 100) : 0;
+    card.innerHTML = `
+      <div class="results">
+        <div class="pill">Completed</div>
+        <div class="big">${score} / ${total}</div>
+        <div class="q">Final score: <strong>${pct}%</strong></div>
+        <div class="hint">Reload the page for a fresh random set, or click restart.</div>
+        <div class="row" style="justify-content:center; margin-top:16px;">
+          <button class="action" id="restartBtn">Restart</button>
+        </div>
+      </div>
+    `;
+    document.getElementById('bar').style.width = `100%`;
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      questions = buildQuestionSet();
+      idx = 0; score = 0; attemptsLeft = 3; selected = null; locked = false;
+      render();
+    });
+    return;
+  }
+
+  const row = questions[idx];
+  selected = null;
+  locked = false;
+
+  // Options: correct + 3 distractors from same tense (fallback any)
+  const sameTense = DATA.filter(r => r.tense === row.tense).map(r => r.answer);
+  const any = DATA.map(r => r.answer);
+  const exclude = new Set([row.answer]);
+  let distractors = pickDistinct(sameTense, 3, exclude);
+  if (distractors.length < 3) {
+    const ex2 = new Set([row.answer, ...distractors]);
+    distractors = distractors.concat(pickDistinct(any, 3 - distractors.length, ex2));
+  }
+  const options = shuffle([row.answer, ...distractors]);
+
+  card.innerHTML = `
+    <div class="meta">
+      <div class="pill"><strong>Question</strong> ${idx+1} / ${total}</div>
+      <div class="pill"><strong>Tense</strong> ${escapeHtml(row.tense)}</div>
+      <div class="pill"><strong>Verb</strong> ${escapeHtml(row.dict)}</div>
+      <div class="pill"><strong>Tries left</strong> <span id="tries">${attemptsLeft}</span></div>
+    </div>
+
+    <div class="q"><strong>English:</strong> ${escapeHtml(row.english)}
+      <small><strong>Phonetic:</strong> ${escapeHtml(row.phonetic)}</small>
+    </div>
+
+    <div class="sentence">${sentenceWithBlank(row)}</div>
+
+    <div class="options" id="opts">
+      ${options.map((opt, i) => `
+        <button class="opt" data-opt="${escapeAttr(opt)}" aria-label="Option ${i+1}">
+          <div class="opt-main">${i+1}. ${escapeHtml(opt)}</div>
+          <div class="opt-sub">${escapeHtml(PHONETIC_BY_ANSWER.get(opt) || "")}</div>
+        </button>
+      `).join('')}
+    </div>
+
+    <div class="row">
+      <div class="msg" id="msg">Select an option, then submit.</div>
+      <div class="btns">
+        <button class="action" id="submitBtn" disabled>Submit</button>
+        <button class="action" id="nextBtn" disabled>Next</button>
+      </div>
+    </div>
+  `;
+
+  const optsEl = document.getElementById('opts');
+  const submitBtn = document.getElementById('submitBtn');
+  const nextBtn = document.getElementById('nextBtn');
+  const msg = document.getElementById('msg');
+
+  optsEl.querySelectorAll('.opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (locked) return;
+      optsEl.querySelectorAll('.opt').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      selected = btn.getAttribute('data-opt');
+      submitBtn.disabled = false;
+      msg.innerHTML = 'Ready when you are.';
+    });
+  });
+
+  submitBtn.addEventListener('click', () => {
+    if (locked || selected == null) return;
+
+    const isCorrect = selected === row.answer;
+    if (isCorrect) {
+      locked = true;
+      score += 1;
+      msg.innerHTML = `<strong>Correct.</strong> ${escapeHtml(row.answer)} <span style="opacity:.85">(${escapeHtml(row.answer_phonetic||"")})</span>. You can move forward.`;
+      optsEl.querySelectorAll('.opt').forEach(b => {
+        const v = b.getAttribute('data-opt');
+        b.disabled = true;
+        if (v === row.answer) b.classList.add('correct');
+      });
+      submitBtn.disabled = true;
+      nextBtn.disabled = false;
+      updateTop();
+      return;
+    }
+
+    attemptsLeft -= 1;
+    document.getElementById('tries').textContent = attemptsLeft;
+
+    optsEl.querySelectorAll('.opt').forEach(b => {
+      const v = b.getAttribute('data-opt');
+      if (v === selected) b.classList.add('wrong');
+    });
+
+    if (attemptsLeft > 0) {
+      msg.innerHTML = `<strong>Incorrect.</strong> Try again (${attemptsLeft} left).`;
+      submitBtn.disabled = true;
+      selected = null;
+      setTimeout(() => {
+        optsEl.querySelectorAll('.opt').forEach(b => b.classList.remove('selected'));
+      }, 120);
+      return;
+    }
+
+    locked = true;
+    msg.innerHTML = `<strong>No tries left.</strong> The correct answer was: <strong>${escapeHtml(row.answer)}</strong>.`;
+    optsEl.querySelectorAll('.opt').forEach(b => {
+      const v = b.getAttribute('data-opt');
+      b.disabled = true;
+      if (v === row.answer) b.classList.add('correct');
+    });
+    submitBtn.disabled = true;
+    nextBtn.disabled = false;
+  });
+
+  nextBtn.addEventListener('click', () => {
+    idx += 1;
+    attemptsLeft = 3;
+    render();
+  });
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#039;');
+}
+function escapeAttr(str) {
+  return escapeHtml(str).replaceAll('`','&#096;');
+}
+
+render();
+</script>
+</body>
+</html>
